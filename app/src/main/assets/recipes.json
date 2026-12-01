@@ -1644,40 +1644,6 @@
   "fat": 18
  },
  {
-  "id": "edamame-snack",
-  "name": "Salted edamame",
-  "meal": "snack",
-  "minutes": 6,
-  "servings": 1,
-  "tags": [
-   "gluten-free",
-   "high-protein",
-   "vegan",
-   "vegetarian"
-  ],
-  "blurb": "A bowl of plant protein in five minutes.",
-  "ingredients": [
-   {
-    "label": "1 cup shelled edamame",
-    "grams": 150,
-    "usda": "Edamame, frozen, prepared"
-   },
-   {
-    "label": "squeeze of lemon",
-    "grams": 5,
-    "usda": "Lemon juice, raw"
-   }
-  ],
-  "steps": [
-   "Boil or microwave the edamame 4 minutes.",
-   "Season with salt and lemon."
-  ],
-  "kcal": 183,
-  "protein": 18,
-  "carbs": 14,
-  "fat": 8
- },
- {
   "id": "greek-chicken-pita",
   "name": "Greek chicken pita with tzatziki",
   "meal": "lunch",

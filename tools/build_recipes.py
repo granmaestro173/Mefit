@@ -324,12 +324,6 @@ recipe("beef-stuffed-peppers", "Beef & rice stuffed peppers (4 portions)", "dinn
    "Halve and seed the peppers, fill them and pour the rest of the tomatoes around.",
    "Top with cheese and bake at 190 °C for 30 minutes."])
 
-# ---- Edamame (kept as a simple snack) ----
-recipe("edamame-snack", "Salted edamame", "snack", 6, 1, ["vegan", "vegetarian", "gluten-free", "high-protein"],
-  "A bowl of plant protein in five minutes.",
-  [I("edamame",150,"1 cup shelled edamame"), I("lemon",5,"squeeze of lemon")],
-  ["Boil or microwave the edamame 4 minutes.", "Season with salt and lemon."])
-
 # ---- Mediterranean ----
 recipe("greek-chicken-pita", "Greek chicken pita with tzatziki", "lunch", 20, 1, ["mediterranean", "high-protein"],
   "Lemon-oregano chicken, crunchy salad and a yogurt-cucumber sauce.",
