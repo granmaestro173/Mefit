@@ -210,7 +210,7 @@ fun ProteinScreen(vm: AppViewModel, onBack: () -> Unit) {
             if (filter == "plant" || plantOnly) {
                 Text(
                     "Plant tip: mix legumes (lentils, beans, chickpeas) with grains (rice, oats, corn) across the day " +
-                        "to get all essential amino acids. Soy (tofu, edamame) is complete on its own.",
+                        "to get all essential amino acids. Soy (tofu) is complete on its own.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Lime,
                     modifier = Modifier.padding(vertical = 6.dp),

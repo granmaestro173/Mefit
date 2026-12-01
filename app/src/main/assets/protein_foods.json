@@ -242,17 +242,6 @@
   "usda": "Tofu, firm, prepared with calcium sulfate and magnesium chloride (nigari)"
  },
  {
-  "id": "edamame",
-  "name": "Edamame",
-  "portion": "1 cup (150 g)",
-  "grams": 150,
-  "kind": "plant",
-  "budget": false,
-  "protein": 17.9,
-  "kcal": 182,
-  "usda": "Edamame, frozen, prepared"
- },
- {
   "id": "peanuts",
   "name": "Peanuts (maní), roasted",
   "portion": "30 g handful",

@@ -34,7 +34,6 @@ FOODS = [
     ("chickpeas", "Chickpeas, cooked", "1 cup (165 g)", 165, "plant", True),
     ("pinto", "Pinto/poroto beans, cooked", "1 cup (170 g)", 170, "plant", True),
     ("tofu", "Tofu, firm", "150 g", 150, "plant", False),
-    ("edamame", "Edamame", "1 cup (150 g)", 150, "plant", False),
     ("peanuts", "Peanuts (maní), roasted", "30 g handful", 30, "plant", True),
     ("peanut_butter", "Peanut butter", "2 tbsp (32 g)", 32, "plant", True),
     ("pumpkin_seeds", "Pumpkin seeds", "30 g", 30, "plant", False),
