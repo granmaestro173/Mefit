@@ -206,3 +206,17 @@ data class RecipeIngredient(val label: String, val grams: Int, val usda: String)
 /** One logged set: [weight] in kg (0 = bodyweight) and completed [reps]. */
 @Serializable
 data class SetLog(val weight: Double, val reps: Int)
+
+/** A protein-rich food per typical portion (USDA SR Legacy values). */
+@Serializable
+data class ProteinFood(
+    val id: String,
+    val name: String,
+    val portion: String,
+    val grams: Int,
+    val kind: String,       // animal, plant, supplement
+    val budget: Boolean,
+    val protein: Double,
+    val kcal: Int,
+    val usda: String,
+)

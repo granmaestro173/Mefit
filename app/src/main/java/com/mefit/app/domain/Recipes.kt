@@ -16,7 +16,7 @@ object RecipeMatcher {
     val TAGS = listOf(
         "high-protein" to "High protein", "cut" to "Cutting", "bulk" to "Bulking", "vegetarian" to "Vegetarian",
         "budget" to "Budget", "no-cook" to "No cooking", "meal-prep" to "Meal prep", "gluten-free" to "Gluten-free",
-        "mediterranean" to "Mediterranean", "vegan" to "Vegan", "latin" to "Latin & Paraguayan", "asian" to "Asian",
+        "mediterranean" to "Mediterranean", "vegan" to "Vegan", "latin" to "Latin & Paraguayan",
     )
 
     fun mealLabel(meal: String): String = MEALS.firstOrNull { it.first == meal }?.second ?: meal

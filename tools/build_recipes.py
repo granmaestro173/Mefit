@@ -324,33 +324,7 @@ recipe("beef-stuffed-peppers", "Beef & rice stuffed peppers (4 portions)", "dinn
    "Halve and seed the peppers, fill them and pour the rest of the tomatoes around.",
    "Top with cheese and bake at 190 °C for 30 minutes."])
 
-# ---- Asian ----
-recipe("shrimp-fried-rice", "Shrimp & egg fried rice", "post-workout", 20, 1, ["high-protein", "asian"],
-  "Takeaway flavour with lean shrimp and lots of carbs for recovery.",
-  [I("shrimp",150,"150 g shrimp"), I("rice_white",200,"1 cup cooked rice (day-old is best)"), I("egg",50,"1 egg"),
-   I("peas",60,"½ cup peas"), I("carrot",50,"½ carrot"), I("soy_sauce",15,"1 tbsp soy sauce"), I("olive_oil",7,"½ tbsp oil"), I("ginger",5,"1 tsp grated ginger")],
-  ["Stir-fry the shrimp in half the oil until pink; set aside.", "Scramble the egg, then add the vegetables and ginger.",
-   "Add the rice and remaining oil, fry 3 minutes, return the shrimp and season with soy sauce."])
-recipe("chicken-curry", "Light chicken curry with rice", "dinner", 35, 1, ["gluten-free", "asian", "high-protein"],
-  "Creamy curry with a little coconut milk and plenty of vegetables.",
-  [I("chicken",170,"170 g chicken breast"), I("coconut_milk",50,"50 ml coconut milk"), I("tomato_canned",150,"150 g canned tomatoes"),
-   I("onion",80,"½ onion"), I("spinach",60,"2 handfuls spinach"), I("curry",6,"2 tsp curry powder"), I("rice_white",150,"¾ cup cooked rice"),
-   I("greek_yogurt",50,"3 tbsp Greek yogurt")],
-  ["Soften the onion with the curry powder for 3 minutes.", "Add diced chicken and brown it.",
-   "Add tomatoes and coconut milk; simmer 15 minutes. Stir in spinach.", "Serve over rice with a spoon of yogurt."])
-recipe("soba-tofu-salad", "Soba noodle & tofu salad", "lunch", 20, 1, ["vegetarian", "asian", "no-cook"],
-  "Cold buckwheat noodles with crisp vegetables and tofu.",
-  [I("soba",200,"200 g cooked soba noodles"), I("tofu",150,"150 g firm tofu"), I("edamame",75,"½ cup edamame"),
-   I("cabbage",80,"1 cup shredded cabbage"), I("carrot",50,"½ carrot"), I("soy_sauce",15,"1 tbsp soy sauce"), I("lemon",10,"lime/lemon juice"),
-   I("peanuts",10,"1 tbsp chopped peanuts")],
-  ["Cook and rinse the noodles under cold water.", "Cube the tofu (pan-fry it if you like it crisp).",
-   "Toss everything with soy sauce and citrus; top with peanuts."])
-recipe("beef-broccoli", "Beef & broccoli stir-fry", "dinner", 20, 1, ["high-protein", "asian"],
-  "Lean steak strips with broccoli in a ginger-soy sauce.",
-  [I("sirloin",160,"160 g lean sirloin, thin strips"), I("broccoli",200,"2 cups broccoli"), I("rice_white",150,"¾ cup cooked rice"),
-   I("soy_sauce",20,"1½ tbsp soy sauce"), I("ginger",5,"1 tsp ginger"), I("garlic",6,"2 garlic cloves"), I("olive_oil",7,"½ tbsp oil"), I("honey",7,"1 tsp honey")],
-  ["Sear the beef in hot oil 2 minutes; remove.", "Stir-fry broccoli, garlic and ginger 4 minutes with a splash of water.",
-   "Return the beef, add soy sauce and honey, toss and serve over rice."])
+# ---- Edamame (kept as a simple snack) ----
 recipe("edamame-snack", "Salted edamame", "snack", 6, 1, ["vegan", "vegetarian", "gluten-free", "high-protein"],
   "A bowl of plant protein in five minutes.",
   [I("edamame",150,"1 cup shelled edamame"), I("lemon",5,"squeeze of lemon")],

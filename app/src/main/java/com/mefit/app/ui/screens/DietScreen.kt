@@ -23,7 +23,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Icon
@@ -69,6 +71,7 @@ fun DietScreen(
     openSettings: () -> Unit,
     openRecipes: () -> Unit,
     openRecipe: (String) -> Unit,
+    openProtein: () -> Unit,
 ) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val recipes by vm.recipes.collectAsStateWithLifecycle()
@@ -95,6 +98,23 @@ fun DietScreen(
             }
         }
         item { TargetsCard(t, settings.bodyGoalEnum.label, Modifier.padding(horizontal = 20.dp)) }
+        item {
+            Panel(Modifier.padding(horizontal = 20.dp), onClick = openProtein) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Restaurant, contentDescription = null, tint = Coral, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Protein guide", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "How to reach ${t.proteinG} g a day, natural sources, and whether you need protein powder (and which one).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(Icons.Rounded.ChevronRight, contentDescription = null)
+                }
+            }
+        }
 
         item {
             SectionTitle("Gym recipes for ${plan.name}", Modifier.padding(horizontal = 20.dp)) {

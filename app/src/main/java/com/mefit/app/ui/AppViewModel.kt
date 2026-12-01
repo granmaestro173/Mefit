@@ -7,6 +7,8 @@ import com.mefit.app.data.DayPlan
 import com.mefit.app.data.Exercise
 import com.mefit.app.data.ExerciseRepository
 import com.mefit.app.data.LocalStore
+import com.mefit.app.data.ProteinFood
+import com.mefit.app.data.ProteinFoodRepository
 import com.mefit.app.data.Recipe
 import com.mefit.app.data.RecipeRepository
 import com.mefit.app.data.SetLog
@@ -26,6 +28,7 @@ import java.time.LocalDate
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = ExerciseRepository(app)
     private val recipeRepo = RecipeRepository(app)
+    private val proteinRepo = ProteinFoodRepository(app)
     private val store = LocalStore(app)
 
     private val _exercises = MutableStateFlow<List<Exercise>>(emptyList())
@@ -34,6 +37,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _recipes = MutableStateFlow<List<Recipe>>(emptyList())
     val recipes: StateFlow<List<Recipe>> = _recipes.asStateFlow()
+
+    private val _proteinFoods = MutableStateFlow<List<ProteinFood>>(emptyList())
+    val proteinFoods: StateFlow<List<ProteinFood>> = _proteinFoods.asStateFlow()
 
     private val _plans = MutableStateFlow(store.loadPlans())
     val plans: StateFlow<Map<String, DayPlan>> = _plans.asStateFlow()
@@ -51,6 +57,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _exercises.value = list
         }
         viewModelScope.launch { _recipes.value = recipeRepo.load() }
+        viewModelScope.launch { _proteinFoods.value = proteinRepo.load() }
     }
 
     fun exercise(id: String): Exercise? = byId[id]

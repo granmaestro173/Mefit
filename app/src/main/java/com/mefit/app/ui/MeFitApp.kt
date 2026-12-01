@@ -33,6 +33,7 @@ import com.mefit.app.ui.screens.DietScreen
 import com.mefit.app.ui.screens.EquipmentScreen
 import com.mefit.app.ui.screens.ExerciseDetailScreen
 import com.mefit.app.ui.screens.LibraryScreen
+import com.mefit.app.ui.screens.ProteinScreen
 import com.mefit.app.ui.screens.RecipeDetailScreen
 import com.mefit.app.ui.screens.RecipesScreen
 import com.mefit.app.ui.screens.SettingsScreen
@@ -110,7 +111,11 @@ fun MeFitApp(vm: AppViewModel = viewModel()) {
                     openSettings = { nav.navigate("settings") },
                     openRecipes = { nav.navigate("recipes") },
                     openRecipe = { nav.navigate("recipe/$it") },
+                    openProtein = { nav.navigate("protein") },
                 )
+            }
+            composable("protein") {
+                ProteinScreen(vm = vm, onBack = { nav.popBackStack() })
             }
             composable("recipes") {
                 RecipesScreen(vm = vm, onBack = { nav.popBackStack() }, openRecipe = { nav.navigate("recipe/$it") })
