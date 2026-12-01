@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.mefit.app.domain.Progression
 import com.mefit.app.domain.WorkoutGenerator
 import com.mefit.app.data.Location
 import com.mefit.app.ui.AppViewModel
@@ -62,6 +63,7 @@ import kotlinx.coroutines.delay
 fun ExerciseDetailScreen(vm: AppViewModel, id: String, onBack: () -> Unit) {
     val all by vm.exercises.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
+    val logs by vm.logs.collectAsStateWithLifecycle()
     val ex = remember(all, id) { all.firstOrNull { it.id == id } }
 
     Column(Modifier.fillMaxSize()) {
@@ -154,12 +156,48 @@ fun ExerciseDetailScreen(vm: AppViewModel, id: String, onBack: () -> Unit) {
                 }
             }
 
-            val rx = WorkoutGenerator.prescriptionFor(ex, settings.goalEnum)
+            val rx = WorkoutGenerator.prescriptionFor(ex, settings)
             SectionTitle("Suggested for your goal · ${settings.goalEnum.label}")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Metric("Sets", rx.sets, Modifier.weight(1f))
+                Metric("Sets", rx.setsText, Modifier.weight(1f))
                 Metric("Reps", rx.reps, Modifier.weight(1f))
                 Metric("Rest", rx.rest, Modifier.weight(1f))
+            }
+
+            Text(
+                rx.effort + if (rx.isMain) " · main lift: same exercise every session so you can add weight" else "",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+
+            val history = remember(logs, ex.id) { vm.history(ex.id) }
+            if (history.isNotEmpty()) {
+                SectionTitle("Your history")
+                Panel {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        history.take(6).forEach { (d, sets) ->
+                            Row {
+                                Text(
+                                    d.format(java.time.format.DateTimeFormatter.ofPattern("d MMM")),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.width(64.dp),
+                                )
+                                Text(Progression.summary(sets), style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                        val best = history.flatMap { it.second }.maxByOrNull { it.weight * (1 + it.reps / 30.0) }
+                        if (best != null && best.weight > 0) {
+                            Text(
+                                "Best set: ${Progression.fmt(best.weight)} kg × ${best.reps} " +
+                                    "(estimated max ≈ ${Progression.fmt(Math.round(best.weight * (1 + best.reps / 30.0) * 2) / 2.0)} kg)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Lime,
+                            )
+                        }
+                    }
+                }
             }
 
             SectionTitle("Muscles")

@@ -9,6 +9,7 @@ import com.mefit.app.data.ExerciseRepository
 import com.mefit.app.data.LocalStore
 import com.mefit.app.data.Recipe
 import com.mefit.app.data.RecipeRepository
+import com.mefit.app.data.SetLog
 import com.mefit.app.data.Location
 import com.mefit.app.data.Settings
 import com.mefit.app.domain.TrainingType
@@ -37,6 +38,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _plans = MutableStateFlow(store.loadPlans())
     val plans: StateFlow<Map<String, DayPlan>> = _plans.asStateFlow()
 
+    private val _logs = MutableStateFlow(store.loadLogs())
+    val logs: StateFlow<Map<String, Map<String, List<SetLog>>>> = _logs.asStateFlow()
+
     private val _settings = MutableStateFlow(store.loadSettings())
     val settings: StateFlow<Settings> = _settings.asStateFlow()
 
@@ -50,6 +54,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun exercise(id: String): Exercise? = byId[id]
+
+    fun logFor(date: LocalDate, exerciseId: String): List<SetLog> =
+        _logs.value[date.toString()]?.get(exerciseId).orEmpty()
+
+    fun saveLog(date: LocalDate, exerciseId: String, sets: List<SetLog>) {
+        _logs.update { all ->
+            val day = all[date.toString()].orEmpty().toMutableMap()
+            if (sets.isEmpty()) day.remove(exerciseId) else day[exerciseId] = sets
+            val next = all.toMutableMap()
+            if (day.isEmpty()) next.remove(date.toString()) else next[date.toString()] = day
+            next
+        }
+        store.saveLogs(_logs.value)
+    }
+
+    /** Past sessions for an exercise, newest first, optionally only before [before]. */
+    fun history(exerciseId: String, before: LocalDate? = null): List<Pair<LocalDate, List<SetLog>>> =
+        _logs.value.mapNotNull { (d, day) -> day[exerciseId]?.let { LocalDate.parse(d) to it } }
+            .filter { before == null || it.first < before }
+            .sortedByDescending { it.first }
 
     fun recipe(id: String): Recipe? = _recipes.value.firstOrNull { it.id == id }
 
@@ -118,7 +142,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         plan.exercises?.let { ids ->
             return WorkoutGenerator.fromIds(byId, ids, type, loc, _settings.value)
         }
-        val seed = date.toEpochDay() * 31 + type.ordinal * 7 + plan.shuffle * 101
+        // Same accessories for a 4-week block so you can progress on them; "New mix" bumps plan.shuffle.
+        val block = Math.floorDiv(date.toEpochDay(), 28L)
+        val seed = block * 1013 + type.ordinal * 7 + loc.ordinal * 17 + plan.shuffle * 101
         return WorkoutGenerator.generate(_exercises.value, type, loc, _settings.value, seed)
     }
 

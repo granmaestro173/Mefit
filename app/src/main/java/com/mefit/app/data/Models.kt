@@ -35,9 +35,9 @@ data class Exercise(
 enum class Location(val label: String) { GYM("Gym"), HOME("Home") }
 
 enum class Goal(val label: String, val blurb: String) {
-    STRENGTH("Strength", "Heavy, low reps, long rests"),
-    MUSCLE("Build muscle", "Moderate weight, 8–12 reps"),
-    ENDURANCE("Endurance & tone", "Lighter weight, high reps, short rests"),
+    STRENGTH("Strength", "Heavy main lifts for 3–6 reps, 2–3 min rests, add weight as soon as you hit the top reps"),
+    MUSCLE("Build muscle", "6–12 reps taken close to failure (1–2 reps left), moderate rests"),
+    ENDURANCE("Endurance & tone", "Lighter loads for 12–20 reps with short rests"),
 }
 
 enum class Level(val label: String, val rank: Int) {
@@ -202,3 +202,7 @@ data class Recipe(
 
 @Serializable
 data class RecipeIngredient(val label: String, val grams: Int, val usda: String)
+
+/** One logged set: [weight] in kg (0 = bodyweight) and completed [reps]. */
+@Serializable
+data class SetLog(val weight: Double, val reps: Int)

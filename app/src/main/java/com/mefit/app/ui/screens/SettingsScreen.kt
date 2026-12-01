@@ -73,8 +73,10 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, openEquipment: () -> Un
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.small,
             )
+            Effect("Used to greet you on the Today screen.")
 
             SectionTitle("Training level")
+            Effect("Beginner: easier exercises and one set fewer per exercise. Expert: harder variations allowed and one extra set.")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Level.entries.forEach { l ->
                     ChoiceChip(l.label, s.levelEnum == l, { vm.updateSettings { it.copy(level = l.name) } })
@@ -82,11 +84,13 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, openEquipment: () -> Un
             }
 
             SectionTitle("Training goal")
+            Effect("Changes reps, sets, rest, how heavy to go and when MeFit tells you to add weight. Main lifts (squat, press, row…) open every session either way.")
             Goal.entries.forEach { g ->
                 RadioLine(g.label, g.blurb, s.goalEnum == g) { vm.updateSettings { it.copy(goal = g.name) } }
             }
 
             SectionTitle("My equipment")
+            Effect("Decides which exercises can appear in your plan, daily workouts and swaps.")
             Panel(onClick = openEquipment) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -102,6 +106,7 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, openEquipment: () -> Un
             }
 
             SectionTitle("Body (for diet targets)")
+            Effect("Used only for your calorie, protein, carb, fat and water targets in Diet and the % values on recipes.")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Sex.entries.forEach { x ->
                     ChoiceChip(x.label, s.sexEnum == x, { vm.updateSettings { it.copy(sex = x.name) } })
@@ -122,11 +127,13 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, openEquipment: () -> Un
             }
 
             SectionTitle("Activity level")
+            Effect("Multiplies your resting calories to estimate what you burn in a day.")
             Activity.entries.forEach { a ->
                 RadioLine(a.label, null, s.activityEnum == a) { vm.updateSettings { it.copy(activity = a.name) } }
             }
 
             SectionTitle("Body goal")
+            Effect("Lose fat: about 15–20% fewer calories and more protein. Gain muscle: about 10% more calories.")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BodyGoal.entries.forEach { b ->
                     ChoiceChip(b.label, s.bodyGoalEnum == b, { vm.updateSettings { it.copy(bodyGoal = b.name) } })
@@ -148,6 +155,16 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, openEquipment: () -> Un
             Spacer(Modifier.height(24.dp))
         }
     }
+}
+
+@Composable
+private fun Effect(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(bottom = 8.dp),
+    )
 }
 
 private fun trimDouble(d: Double): String = if (d % 1.0 == 0.0) d.toInt().toString() else d.toString()

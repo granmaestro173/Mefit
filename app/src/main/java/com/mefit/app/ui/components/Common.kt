@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -154,15 +156,18 @@ fun ExerciseThumb(exercise: Exercise, size: Int = 64) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExerciseRow(
     exercise: Exercise,
     prescription: Prescription? = null,
     checked: Boolean? = null,
     onCheck: (() -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     Panel(onClick = onClick) {
+      Column {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             ExerciseThumb(exercise)
             Spacer(Modifier.width(14.dp))
@@ -183,8 +188,9 @@ fun ExerciseRow(
                 )
                 if (prescription != null) {
                     Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Tag("${prescription.sets} × ${prescription.reps}", MaterialTheme.colorScheme.primary)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (prescription.isMain) Tag("Main lift", MaterialTheme.colorScheme.secondary)
+                        Tag("${prescription.setsText} × ${prescription.reps}", MaterialTheme.colorScheme.primary)
                         Tag("Rest ${prescription.rest}")
                     }
                 }
@@ -202,6 +208,8 @@ fun ExerciseRow(
                 )
             }
         }
+        footer?.invoke()
+      }
     }
 }
 

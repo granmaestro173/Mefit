@@ -100,8 +100,6 @@ enum class TrainingType(
     }
 }
 
-data class Prescription(val sets: String, val reps: String, val rest: String)
-
 data class WorkoutItem(val exercise: Exercise, val prescription: Prescription)
 
 data class Workout(val type: TrainingType, val location: Location, val items: List<WorkoutItem>) {
@@ -133,7 +131,7 @@ object WorkoutGenerator {
             "machine", "cable" -> requiredMachine(ex)?.let { it in owned } ?: false
             null, "other" ->
                 // Stretches and simple cardio need nothing special (extra gear is listed in Requirements).
-                ex.category == "stretching" || ex.category == "cardio" ||
+                ex.category == "stretching" || ex.category == "cardio" || ex.id in Requirements.NO_GEAR ||
                     // Misc gym gear (sleds, landmines…) assumed at a gym with machines.
                     (location == Location.GYM && EquipmentCatalog.OTHER_MACHINES in owned)
             else -> ex.equipment in owned
@@ -170,6 +168,22 @@ object WorkoutGenerator {
 
     fun isGymOnly(ex: Exercise): Boolean = ex.equipment in GYM_ONLY
 
+    /** Picks the best available exercise for a main-lift pattern, respecting equipment and (if possible) level. */
+    private fun pickMain(
+        pattern: Pattern,
+        byId: Map<String, Exercise>,
+        location: Location,
+        settings: Settings,
+        used: Set<String>,
+    ): Exercise? {
+        val ok = pattern.candidates.mapNotNull { byId[it] }.filter { it.id !in used && fits(it, location, settings) }
+        return ok.firstOrNull { Level.rankOf(it.level) <= settings.levelEnum.rank } ?: ok.firstOrNull()
+    }
+
+    /**
+     * Builds a session. Main lifts are chosen deterministically (same lift every time, so you can add
+     * weight); accessories come from [seed], which the caller keeps stable for a multi-week block.
+     */
     fun generate(
         all: List<Exercise>,
         type: TrainingType,
@@ -179,38 +193,49 @@ object WorkoutGenerator {
     ): Workout {
         val rnd = Random(seed)
         val maxLevel = settings.levelEnum.rank
+        val byId = all.associateBy { it.id }
         val used = mutableSetOf<String>()
         val items = mutableListOf<WorkoutItem>()
 
-        fun add(ex: Exercise) {
+        fun add(ex: Exercise, main: Boolean) {
             used += ex.id
-            items += WorkoutItem(ex, prescriptionFor(ex, settings.goalEnum))
+            items += WorkoutItem(ex, Programming.prescribe(ex, settings.goalEnum, settings.levelEnum, main))
         }
 
-        for (slot in type.slots) {
+        // 1) Main lifts first, then reduce the matching muscle slots so the session doesn't grow.
+        val remaining = type.slots.map { it.count }.toMutableList()
+        for (pattern in mainPatterns(type)) {
+            val ex = pickMain(pattern, byId, location, settings, used) ?: continue
+            add(ex, main = true)
+            val i = type.slots.indices.firstOrNull { remaining[it] > 0 && type.slots[it].matchesMuscle(ex) }
+            if (i != null) remaining[i] -= 1
+        }
+
+        // 2) Accessories per slot.
+        type.slots.forEachIndexed { index, slot ->
+            val count = remaining[index]
+            if (count <= 0) return@forEachIndexed
             val base = all.filter { ex ->
                 ex.category in slot.categories && slot.matchesMuscle(ex) && fits(ex, location, settings) && ex.id !in used
             }
-            // Respect the user's level when possible; relax it if that leaves too few options.
             var pool = base.filter { Level.rankOf(it.level) <= maxLevel }
-            if (pool.size < slot.count) pool = base
+            if (pool.size < count) pool = base
             if (location == Location.GYM) {
                 val preferred = pool.filter { it.equipment in GYM_PREFERRED }
-                if (preferred.size >= slot.count) pool = preferred
+                if (preferred.size >= count) pool = preferred
             }
-            // Compound lifts first, then isolation, both shuffled.
             val (compound, iso) = pool.shuffled(rnd).partition { it.mechanic == "compound" }
-            (compound + iso).take(slot.count).forEach(::add)
+            (compound + iso).take(count).forEach { add(it, main = false) }
         }
 
-        // With little home equipment some slots can't be filled: top up from any muscle in this session.
+        // 3) With little equipment some slots can't be filled: top up from any muscle in this session.
         val target = type.slots.sumOf { it.count }
         if (items.size < target && type.slots.isNotEmpty()) {
             val extra = all.filter { ex ->
                 ex.id !in used && fits(ex, location, settings) &&
                     type.slots.any { slot -> ex.category in slot.categories && slot.matchesMuscle(ex) }
             }.shuffled(rnd)
-            extra.take(target - items.size).forEach(::add)
+            extra.take(target - items.size).forEach { add(it, main = false) }
         }
         return Workout(type, location, items)
     }
@@ -223,23 +248,16 @@ object WorkoutGenerator {
         settings: Settings,
     ): Workout = Workout(
         type, location,
-        ids.mapNotNull { byId[it] }.map { WorkoutItem(it, prescriptionFor(it, settings.goalEnum)) },
+        ids.mapNotNull { byId[it] }.map {
+            WorkoutItem(it, Programming.prescribe(it, settings.goalEnum, settings.levelEnum, it.id in MAIN_LIFT_IDS))
+        },
     )
 
     /** Muscles a session type targets, for suggesting exercises to add. */
     fun targetMuscles(type: TrainingType): Set<String> = type.slots.flatMap { it.muscles.orEmpty() }.toSet()
 
-    fun prescriptionFor(ex: Exercise, goal: Goal): Prescription = when (ex.category) {
-        "stretching" -> Prescription("2", "30–45 s hold", "15 s")
-        "cardio" -> Prescription("1", "10–15 min steady", "—")
-        "plyometrics" -> Prescription("3", "8–10", "60 s")
-        else -> when (goal) {
-            Goal.STRENGTH -> if (ex.mechanic == "compound") Prescription("5", "3–5", "2–3 min")
-            else Prescription("3", "6–8", "90 s")
-            Goal.MUSCLE -> Prescription(if (ex.mechanic == "compound") "4" else "3", "8–12", "60–90 s")
-            Goal.ENDURANCE -> Prescription("3", "15–20", "30–45 s")
-        }
-    }
+    fun prescriptionFor(ex: Exercise, settings: Settings): Prescription =
+        Programming.prescribe(ex, settings.goalEnum, settings.levelEnum, ex.id in MAIN_LIFT_IDS)
 }
 
 /** Turns an exercise into a human name for the gym station / machine it needs. */

@@ -80,6 +80,9 @@ import com.mefit.app.domain.WorkoutItem
 import com.mefit.app.ui.components.ExercisePickerSheet
 import com.mefit.app.ui.components.ExerciseThumb
 import com.mefit.app.domain.RecipeMatcher
+import com.mefit.app.domain.Progression
+import com.mefit.app.data.SetLog
+import com.mefit.app.ui.components.LogSheet
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -110,6 +113,8 @@ fun TodayScreen(
     var editing by rememberSaveable(date.toString()) { mutableStateOf(false) }
     var swapFor by rememberSaveable(date.toString()) { mutableStateOf<String?>(null) }
     var adding by rememberSaveable(date.toString()) { mutableStateOf(false) }
+    var logFor by rememberSaveable(date.toString()) { mutableStateOf<String?>(null) }
+    val logs by vm.logs.collectAsStateWithLifecycle()
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -256,12 +261,24 @@ fun TodayScreen(
                     onRemove = { vm.removeExercise(date, id) },
                 )
             } else {
+                val logged = logs[date.toString()]?.get(id).orEmpty()
+                val last = remember(logs, id, date) { vm.history(id, before = date).firstOrNull() }
                 ExerciseRow(
                     exercise = item.exercise,
                     prescription = item.prescription,
-                    checked = id in ticked,
+                    checked = id in ticked || logged.isNotEmpty(),
                     onCheck = { ticked = if (id in ticked) ticked - id else ticked + id },
                     onClick = { openExercise(id) },
+                    footer = {
+                        LogFooter(
+                            effort = item.prescription.effort,
+                            logged = logged,
+                            last = last?.second,
+                            advice = Progression.advise(item.exercise, item.prescription, last?.second).headline,
+                            canLog = item.prescription.repsText == null || logged.isNotEmpty(),
+                            onLog = { logFor = id },
+                        )
+                    },
                 )
             }
         }
@@ -297,6 +314,19 @@ fun TodayScreen(
             onDismiss = { swapFor = null },
         )
     }
+    logFor?.let { exId ->
+        val item = workout?.items?.firstOrNull { it.exercise.id == exId }
+        if (item != null) {
+            LogSheet(
+                exercise = item.exercise,
+                rx = item.prescription,
+                today = vm.logFor(date, exId),
+                last = vm.history(exId, before = date).firstOrNull(),
+                onSave = { sets -> vm.saveLog(date, exId, sets); logFor = null },
+                onDismiss = { logFor = null },
+            )
+        }
+    }
     if (adding) {
         val options = remember(plan, settings, exercises) { vm.addable(date) }
         ExercisePickerSheet(
@@ -306,6 +336,44 @@ fun TodayScreen(
             onPick = { vm.addExercise(date, it.id); adding = false },
             onDismiss = { adding = false },
         )
+    }
+}
+
+@Composable
+private fun LogFooter(
+    effort: String,
+    logged: List<SetLog>,
+    last: List<SetLog>?,
+    advice: String,
+    canLog: Boolean,
+    onLog: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 10.dp)) {
+        Text(effort, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (canLog) {
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    when {
+                        logged.isNotEmpty() -> Text(
+                            "Today: ${Progression.summary(logged)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Lime,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        last != null -> {
+                            Text("Last: ${Progression.summary(last)}", style = MaterialTheme.typography.bodySmall)
+                            Text(advice, style = MaterialTheme.typography.bodySmall, color = Lime, maxLines = 2)
+                        }
+                        else -> Text("Not logged yet", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                OutlinedButton(onClick = onLog) {
+                    Text(if (logged.isEmpty()) "Log sets" else "Edit log")
+                }
+            }
+        }
     }
 }
 
@@ -326,7 +394,7 @@ private fun EditableRow(
                 Column(Modifier.weight(1f)) {
                     Text(item.exercise.name, style = MaterialTheme.typography.titleMedium, maxLines = 2)
                     Text(
-                        item.exercise.equipmentLabel + "  •  ${item.prescription.sets} × ${item.prescription.reps}",
+                        item.exercise.equipmentLabel + "  •  ${item.prescription.setsText} × ${item.prescription.reps}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

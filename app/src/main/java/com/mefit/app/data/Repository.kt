@@ -61,7 +61,18 @@ class LocalStore(context: Context) {
         prefs.edit().putString(KEY_SETTINGS, json.encodeToString(settings)).apply()
     }
 
+    /** Training log: date (ISO) → exercise id → sets. */
+    fun loadLogs(): Map<String, Map<String, List<SetLog>>> =
+        prefs.getString(KEY_LOGS, null)
+            ?.let { runCatching { json.decodeFromString<Map<String, Map<String, List<SetLog>>>>(it) }.getOrNull() }
+            ?: emptyMap()
+
+    fun saveLogs(logs: Map<String, Map<String, List<SetLog>>>) {
+        prefs.edit().putString(KEY_LOGS, json.encodeToString(logs)).apply()
+    }
+
     companion object {
+        private const val KEY_LOGS = "logs"
         private const val KEY_PLANS = "plans"
         private const val KEY_SETTINGS = "settings"
     }

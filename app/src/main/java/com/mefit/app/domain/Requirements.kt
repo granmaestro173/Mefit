@@ -20,6 +20,9 @@ import com.mefit.app.data.Exercise
  * free-weight moves don't mention the bench or rack they're done on.
  */
 object Requirements {
+    /** Tagged "no equipment"/other in the dataset but really bodyweight-only. */
+    val NO_GEAR: Set<String> = setOf("Bodyweight_Walking_Lunge")
+
     /** Exercises reviewed by hand (ids from free-exercise-db). */
     private val CURATED: Map<String, Set<String>> = HashMap<String, Set<String>>().apply {
         fun need(keys: Set<String>, vararg ids: String) = ids.forEach { id -> this[id] = keys }
