@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mefit.app.data.Activity
 import com.mefit.app.data.BodyGoal
 import com.mefit.app.data.Goal
+import com.mefit.app.data.Intensity
 import com.mefit.app.data.Level
 import com.mefit.app.data.Sex
 import com.mefit.app.ui.AppViewModel
@@ -90,6 +91,20 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, openEquipment: () -> Un
             Goal.entries.forEach { g ->
                 RadioLine(g.label, g.blurb, s.goalEnum == g) { vm.updateSettings { it.copy(goal = g.name) } }
             }
+
+            SectionTitle("Intensity")
+            Effect("How hard every set is pushed, on all exercises: reps left in the tank, how heavy main lifts are, cardio and jump effort. Light also removes one set per exercise.")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Intensity.entries.forEach { i ->
+                    ChoiceChip(i.label, s.intensityEnum == i, { vm.updateSettings { it.copy(intensity = i.name) } })
+                }
+            }
+            Text(
+                s.intensityEnum.blurb,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 6.dp),
+            )
 
             SectionTitle("Volume cycles")
             Effect("6-week cycles: weeks 1–2 base sets, weeks 3–4 +1 set, week 5 +2 sets, week 6 a lighter deload week. Exercises rotate each new cycle; main lifts stay.")

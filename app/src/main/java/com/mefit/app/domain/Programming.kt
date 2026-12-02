@@ -2,6 +2,7 @@ package com.mefit.app.domain
 
 import com.mefit.app.data.Exercise
 import com.mefit.app.data.Goal
+import com.mefit.app.data.Intensity
 import com.mefit.app.data.Level
 import com.mefit.app.data.SetLog
 import kotlin.math.roundToInt
@@ -91,8 +92,15 @@ object Programming {
         Level.EXPERT -> base + 1
     }
 
-    fun prescribe(ex: Exercise, goal: Goal, level: Level, isMain: Boolean, phase: Phase = Phase.NONE): Prescription {
-        val base = basePrescription(ex, goal, level, isMain)
+    fun prescribe(
+        ex: Exercise,
+        goal: Goal,
+        level: Level,
+        isMain: Boolean,
+        phase: Phase = Phase.NONE,
+        intensity: Intensity = Intensity.HARD,
+    ): Prescription {
+        val base = applyIntensity(basePrescription(ex, goal, level, isMain), ex, goal, intensity)
         if (!phase.enabled || base.repsText != null) return base
         return when {
             phase.deload -> base.copy(
@@ -102,6 +110,50 @@ object Programming {
             )
             phase.extraSets > 0 -> base.copy(sets = (base.sets + phase.extraSets).coerceAtMost(Cycle.MAX_SETS))
             else -> base
+        }
+    }
+
+    private val FREE_WEIGHT = setOf("barbell", "dumbbell", "kettlebells", "e-z curl bar", "body only")
+
+    /** Adjusts effort (reps in reserve), sets and rest for the chosen intensity. HARD leaves [p] unchanged. */
+    private fun applyIntensity(p: Prescription, ex: Exercise, goal: Goal, intensity: Intensity): Prescription {
+        if (intensity == Intensity.HARD) return p
+        return when (ex.category) {
+            "stretching" -> if (intensity == Intensity.MAX) p.copy(effort = "Deeper · ease further into the stretch, never painful") else p
+            "cardio" -> when (intensity) {
+                Intensity.LIGHT -> p.copy(effort = "Easy · you can talk in full sentences", repsText = "10–20 min")
+                Intensity.MODERATE -> p
+                else -> p.copy(effort = "Intervals · 30 s hard, 90 s easy", repsText = "8–10 rounds")
+            }
+            "plyometrics" -> when (intensity) {
+                Intensity.LIGHT -> p.copy(sets = (p.sets - 1).coerceAtLeast(1), effort = "Controlled · soft landings, about half effort")
+                Intensity.MODERATE -> p.copy(effort = "Controlled power · stop well before you slow down")
+                else -> p.copy(rest = "2 min", effort = "Max effort · every rep as high or far as possible, full rest")
+            }
+            else -> {
+                val strengthMain = goal == Goal.STRENGTH && p.isMain
+                val endurance = goal == Goal.ENDURANCE
+                when (intensity) {
+                    Intensity.LIGHT -> p.copy(
+                        sets = (p.sets - 1).coerceAtLeast(1),
+                        effort = "Light · stop with ${if (endurance) "4–5" else "3–4"} reps left" +
+                            if (strengthMain) " (≈70–75% of max)" else "",
+                    )
+                    Intensity.MODERATE -> p.copy(
+                        effort = "Moderate · stop with ${if (endurance) "3–4" else "2–3"} reps left" +
+                            if (strengthMain) " (≈75–80% of max)" else "",
+                    )
+                    else -> when {
+                        strengthMain -> p.copy(
+                            rest = "3 min",
+                            effort = "Max · stop with 1 rep left (≈85–90%+ of max). Use safety bars or a spotter",
+                        )
+                        p.isMain || ex.equipment in FREE_WEIGHT ->
+                            p.copy(effort = "Max · stop with 1 rep left; never grind a free-weight rep with bad form")
+                        else -> p.copy(effort = "Max · last set to failure, other sets 1 rep left")
+                    }
+                }
+            }
         }
     }
 

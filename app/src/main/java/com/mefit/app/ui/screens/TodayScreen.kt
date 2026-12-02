@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.LocationCity
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -201,6 +202,8 @@ fun TodayScreen(
                 location = vm.locationOf(plan),
                 homeOnly = settings.homeOnly,
                 phase = vm.phaseFor(date),
+                intensity = settings.intensityEnum.label,
+                onIntensity = openSettings,
             )
         }
         if (plan.note.isNotBlank()) {
@@ -569,6 +572,8 @@ private fun HeroCard(
     location: Location,
     homeOnly: Boolean,
     phase: Phase,
+    intensity: String,
+    onIntensity: () -> Unit,
 ) {
     val isGym = location == Location.GYM
     Box(
@@ -644,6 +649,19 @@ private fun HeroCard(
                     Icon(Icons.Rounded.FitnessCenter, contentDescription = null, modifier = Modifier.size(16.dp), tint = Lime)
                     Spacer(Modifier.width(6.dp))
                     Text("My ${if (isGym) "gym" else "home"} equipment", style = MaterialTheme.typography.labelLarge)
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.Black.copy(alpha = 0.25f))
+                        .clickable(onClick = onIntensity)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.Whatshot, contentDescription = null, modifier = Modifier.size(16.dp), tint = Coral)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Intensity: $intensity", style = MaterialTheme.typography.labelLarge)
                 }
             }
             Spacer(Modifier.height(16.dp))

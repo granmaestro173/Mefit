@@ -200,7 +200,7 @@ object WorkoutGenerator {
 
         fun add(ex: Exercise, main: Boolean) {
             used += ex.id
-            items += WorkoutItem(ex, Programming.prescribe(ex, settings.goalEnum, settings.levelEnum, main, phase))
+            items += WorkoutItem(ex, Programming.prescribe(ex, settings.goalEnum, settings.levelEnum, main, phase, settings.intensityEnum))
         }
 
         // 1) Main lifts first, then reduce the matching muscle slots so the session doesn't grow.
@@ -251,7 +251,7 @@ object WorkoutGenerator {
     ): Workout = Workout(
         type, location,
         ids.mapNotNull { byId[it] }.map {
-            WorkoutItem(it, Programming.prescribe(it, settings.goalEnum, settings.levelEnum, it.id in MAIN_LIFT_IDS, phase))
+            WorkoutItem(it, Programming.prescribe(it, settings.goalEnum, settings.levelEnum, it.id in MAIN_LIFT_IDS, phase, settings.intensityEnum))
         },
     )
 
@@ -259,7 +259,7 @@ object WorkoutGenerator {
     fun targetMuscles(type: TrainingType): Set<String> = type.slots.flatMap { it.muscles.orEmpty() }.toSet()
 
     fun prescriptionFor(ex: Exercise, settings: Settings, phase: Phase = Phase.NONE): Prescription =
-        Programming.prescribe(ex, settings.goalEnum, settings.levelEnum, ex.id in MAIN_LIFT_IDS, phase)
+        Programming.prescribe(ex, settings.goalEnum, settings.levelEnum, ex.id in MAIN_LIFT_IDS, phase, settings.intensityEnum)
 }
 
 /** Turns an exercise into a human name for the gym station / machine it needs. */

@@ -40,6 +40,14 @@ enum class Goal(val label: String, val blurb: String) {
     ENDURANCE("Endurance & tone", "Lighter loads for 12–20 reps with short rests"),
 }
 
+/** How hard each set is pushed, i.e. how many reps you leave "in the tank". HARD is the default programming. */
+enum class Intensity(val label: String, val blurb: String) {
+    LIGHT("Light", "Stop with 3–4 reps left, one set fewer. For returning after a break, busy weeks or learning form."),
+    MODERATE("Moderate", "Stop with 2–3 reps left. Steady progress with less fatigue."),
+    HARD("Hard", "Stop with 1–2 reps left. The default, and the best balance for most people."),
+    MAX("Max", "Stop with 0–1 reps left; last set to failure on machines and isolation moves. More fatigue: best for experienced lifters."),
+}
+
 enum class Level(val label: String, val rank: Int) {
     BEGINNER("Beginner", 0), INTERMEDIATE("Intermediate", 1), EXPERT("Expert", 2);
 
@@ -162,6 +170,7 @@ data class Settings(
     val name: String = "",
     val level: String = Level.BEGINNER.name,
     val goal: String = Goal.MUSCLE.name,
+    val intensity: String = Intensity.HARD.name,
     val homeEquipment: Set<String> = EquipmentCatalog.DEFAULT_HOME,
     val gymEquipment: Set<String> = EquipmentCatalog.GYM_DEFAULT,
     val equipmentReviewed: Boolean = false,
@@ -187,6 +196,7 @@ data class Settings(
 ) {
     val levelEnum get() = runCatching { Level.valueOf(level) }.getOrDefault(Level.BEGINNER)
     val goalEnum get() = runCatching { Goal.valueOf(goal) }.getOrDefault(Goal.MUSCLE)
+    val intensityEnum get() = runCatching { Intensity.valueOf(intensity) }.getOrDefault(Intensity.HARD)
     val sexEnum get() = runCatching { Sex.valueOf(sex) }.getOrDefault(Sex.MALE)
     val activityEnum get() = runCatching { Activity.valueOf(activity) }.getOrDefault(Activity.MODERATE)
     val bodyGoalEnum get() = runCatching { BodyGoal.valueOf(bodyGoal) }.getOrDefault(BodyGoal.MAINTAIN)
