@@ -116,6 +116,8 @@ fun DietScreen(
             }
         }
 
+        item { BodyWeightCard(vm, Modifier.padding(horizontal = 20.dp)) }
+
         item {
             SectionTitle("Gym recipes for ${plan.name}", Modifier.padding(horizontal = 20.dp)) {
                 TextButton(onClick = openRecipes) { Text("See all") }

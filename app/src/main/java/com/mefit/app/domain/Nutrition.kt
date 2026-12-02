@@ -29,7 +29,7 @@ object Nutrition {
             BodyGoal.LOSE -> tdee - minOf(500.0, tdee * 0.2)
             BodyGoal.MAINTAIN -> tdee
             BodyGoal.GAIN -> tdee + minOf(400.0, tdee * 0.1)
-        }.coerceAtLeast(if (s.sexEnum == Sex.MALE) 1500.0 else 1200.0)
+        }.plus(s.calorieAdjust).coerceAtLeast(if (s.sexEnum == Sex.MALE) 1500.0 else 1200.0)
 
         val proteinPerKg = when (s.bodyGoalEnum) {
             BodyGoal.LOSE -> 2.0

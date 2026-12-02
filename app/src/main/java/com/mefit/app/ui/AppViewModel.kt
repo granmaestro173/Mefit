@@ -14,7 +14,15 @@ import com.mefit.app.data.RecipeRepository
 import com.mefit.app.data.SetLog
 import com.mefit.app.data.Location
 import com.mefit.app.data.Settings
+import com.mefit.app.data.AutoPlan
+import com.mefit.app.data.Level
+import com.mefit.app.domain.Cycle
+import com.mefit.app.domain.LevelUp
+import com.mefit.app.domain.LevelUpSuggestion
+import com.mefit.app.domain.Phase
 import com.mefit.app.domain.TrainingType
+import com.mefit.app.domain.WeightCheck
+import com.mefit.app.domain.WeightTrend
 import com.mefit.app.domain.WEEK_TEMPLATES
 import com.mefit.app.domain.Workout
 import com.mefit.app.domain.WorkoutGenerator
@@ -50,7 +58,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _settings = MutableStateFlow(store.loadSettings())
     val settings: StateFlow<Settings> = _settings.asStateFlow()
 
+    private val _weights = MutableStateFlow(store.loadWeights())
+    val weights: StateFlow<Map<String, Double>> = _weights.asStateFlow()
+
     init {
+        // First run of this version: anchor the volume cycle and the level clock.
+        val today = LocalDate.now()
+        updateSettings {
+            it.copy(
+                cycleStart = it.cycleStart ?: Cycle.mondayOf(today).toString(),
+                levelSince = it.levelSince ?: today.toString(),
+            )
+        }
+        extendAutoPlan()
         viewModelScope.launch {
             val list = repo.load()
             byId = list.associateBy { it.id }
@@ -109,24 +129,110 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         setPlan(date, p.copy(shuffle = p.shuffle + 1, exercises = null))
     }
 
-    /** Fills [weeks] weeks starting from the Monday of [from]'s week; keeps days already marked done. */
-    fun applyTemplate(templateIndex: Int, from: LocalDate, weeks: Int) {
-        val template = WEEK_TEMPLATES.getOrNull(templateIndex) ?: return
-        val monday = from.minusDays((from.dayOfWeek.value - 1).toLong())
+    private fun templateDay(templateIndex: Int, date: LocalDate): DayPlan? {
+        val template = WEEK_TEMPLATES.getOrNull(templateIndex) ?: return null
+        val (type, loc) = template.days[date.dayOfWeek.value - 1]
+        val where = if (_settings.value.homeOnly) Location.HOME else loc
+        return DayPlan(type.name, where.name)
+    }
+
+    /**
+     * Fills [weeks] weeks starting from the Monday of [from]'s week; keeps days already marked done.
+     * With [repeat], the schedule keeps extending itself (see [extendAutoPlan]).
+     */
+    fun applyTemplate(templateIndex: Int, from: LocalDate, weeks: Int, repeat: Boolean = false) {
+        if (WEEK_TEMPLATES.getOrNull(templateIndex) == null) return
+        val monday = Cycle.mondayOf(from)
+        val last = monday.plusDays(weeks * 7L - 1)
         _plans.update { current ->
             val next = current.toMutableMap()
-            for (i in 0 until weeks * 7) {
-                val d = monday.plusDays(i.toLong())
-                val existing = next[d.toString()]
-                if (existing?.done == true) continue
-                val (type, loc) = template.days[i % 7]
-                val where = if (_settings.value.homeOnly) Location.HOME else loc
-                next[d.toString()] = DayPlan(type.name, where.name)
+            var d = monday
+            while (d <= last) {
+                if (next[d.toString()]?.done != true) templateDay(templateIndex, d)?.let { next[d.toString()] = it }
+                d = d.plusDays(1)
             }
             next
         }
         store.savePlans(_plans.value)
+        updateSettings {
+            it.copy(autoPlan = if (repeat) AutoPlan(templateIndex, monday.toString(), last.toString()) else null)
+        }
+        extendAutoPlan()
     }
+
+    /** Keeps a repeating schedule filled 6 weeks ahead. Days you removed inside the filled range stay empty. */
+    fun extendAutoPlan(today: LocalDate = LocalDate.now()) {
+        val ap = _settings.value.autoPlan ?: return
+        val horizon = today.plusWeeks(6)
+        var d = LocalDate.parse(ap.filledUntil).plusDays(1)
+        if (d > horizon) return
+        _plans.update { current ->
+            val next = current.toMutableMap()
+            while (d <= horizon) {
+                if (next[d.toString()] == null) templateDay(ap.template, d)?.let { next[d.toString()] = it }
+                d = d.plusDays(1)
+            }
+            next
+        }
+        store.savePlans(_plans.value)
+        updateSettings { it.copy(autoPlan = ap.copy(filledUntil = horizon.toString())) }
+    }
+
+    fun stopAutoPlan() = updateSettings { it.copy(autoPlan = null) }
+
+    // ---------- Volume cycle ----------
+    fun phaseFor(date: LocalDate): Phase = Cycle.phase(date, _settings.value)
+
+    fun restartCycle() = updateSettings { it.copy(cycleStart = Cycle.mondayOf(LocalDate.now()).toString()) }
+
+    /** Planned workouts for the Monday–Sunday week containing [date]. */
+    fun weekWorkouts(date: LocalDate): List<Workout> {
+        val monday = Cycle.mondayOf(date)
+        return (0..6).mapNotNull { i ->
+            val d = monday.plusDays(i.toLong())
+            planFor(d)?.takeIf { TrainingType.of(it.type) != TrainingType.REST }?.let { workoutFor(d, it) }
+        }
+    }
+
+    // ---------- Level-up ----------
+    fun levelUpSuggestion(today: LocalDate = LocalDate.now()): LevelUpSuggestion? =
+        LevelUp.evaluate(_settings.value, _logs.value, today) { id -> byId[id]?.name ?: id.replace('_', ' ') }
+
+    fun acceptLevelUp(next: Level) = updateSettings { it.copy(level = next.name) }
+
+    fun snoozeLevelUp() = updateSettings {
+        it.copy(levelPromptSnoozedUntil = LocalDate.now().plusWeeks(2).toString())
+    }
+
+    // ---------- Body weight ----------
+    fun logWeight(date: LocalDate, kg: Double?) {
+        _weights.update { all ->
+            val next = all.toMutableMap()
+            if (kg == null) next.remove(date.toString()) else next[date.toString()] = kg
+            next
+        }
+        store.saveWeights(_weights.value)
+        // Keep the profile weight (used for diet targets) at the recent average.
+        val recent = _weights.value.filterKeys { LocalDate.parse(it) >= date.minusDays(6) }.values
+        if (recent.isNotEmpty()) {
+            val avg = Math.round(recent.average() * 10) / 10.0
+            updateSettings { it.copy(weightKg = avg) }
+        }
+    }
+
+    fun weightCheck(today: LocalDate = LocalDate.now()): WeightCheck? =
+        WeightTrend.check(_weights.value.mapKeys { LocalDate.parse(it.key) }, _settings.value.bodyGoalEnum, today)
+
+    fun applyCalorieNudge(kcal: Int) = updateSettings {
+        it.copy(
+            calorieAdjust = (it.calorieAdjust + kcal).coerceIn(-750, 750),
+            lastCalorieCheck = LocalDate.now().toString(),
+        )
+    }
+
+    fun dismissCalorieNudge() = updateSettings { it.copy(lastCalorieCheck = LocalDate.now().toString()) }
+
+    fun resetCalorieAdjust() = updateSettings { it.copy(calorieAdjust = 0) }
 
     fun clearMonth(anyDayInMonth: LocalDate) {
         _plans.update { current ->
@@ -139,20 +245,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun updateSettings(transform: (Settings) -> Settings) {
-        _settings.update(transform)
-        store.saveSettings(_settings.value)
+        val before = _settings.value
+        _settings.update { old ->
+            val new = transform(old)
+            // Changing level restarts the level clock used for level-up suggestions.
+            if (new.level != old.level) new.copy(levelSince = LocalDate.now().toString(), levelPromptSnoozedUntil = null)
+            else new
+        }
+        if (_settings.value != before) store.saveSettings(_settings.value)
     }
 
     fun workoutFor(date: LocalDate, plan: DayPlan): Workout {
         val type = TrainingType.of(plan.type)
         val loc = locationOf(plan)
+        val phase = phaseFor(date)
         plan.exercises?.let { ids ->
-            return WorkoutGenerator.fromIds(byId, ids, type, loc, _settings.value)
+            return WorkoutGenerator.fromIds(byId, ids, type, loc, _settings.value, phase)
         }
-        // Same accessories for a 4-week block so you can progress on them; "New mix" bumps plan.shuffle.
-        val block = Math.floorDiv(date.toEpochDay(), 28L)
+        // Same accessories for a whole 6-week cycle so you can progress on them; "New mix" bumps plan.shuffle.
+        val block = Cycle.phase(date, _settings.value).cycle.toLong()
         val seed = block * 1013 + type.ordinal * 7 + loc.ordinal * 17 + plan.shuffle * 101
-        return WorkoutGenerator.generate(_exercises.value, type, loc, _settings.value, seed)
+        return WorkoutGenerator.generate(_exercises.value, type, loc, _settings.value, seed, phase)
     }
 
     /** Where this day actually happens: always home when the user has said they don't use a gym. */

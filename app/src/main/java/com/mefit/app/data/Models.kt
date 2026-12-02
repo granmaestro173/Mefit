@@ -131,6 +131,10 @@ object EquipmentCatalog {
     fun label(key: String): String = ALL_ITEMS.firstOrNull { it.key == key }?.label ?: key
 }
 
+/** A repeating weekly schedule: [template] index into WEEK_TEMPLATES, filled up to [filledUntil]. */
+@Serializable
+data class AutoPlan(val template: Int, val startMonday: String, val filledUntil: String)
+
 @Serializable
 data class DayPlan(
     val type: String,             // TrainingType.name
@@ -171,6 +175,15 @@ data class Settings(
     val bodyGoal: String = BodyGoal.MAINTAIN.name,
     val dietPlanId: String = "balanced",
     val favoriteRecipes: Set<String> = emptySet(),
+    // Training progression
+    val volumeCycles: Boolean = true,
+    val cycleStart: String? = null,          // Monday the 6-week cycles count from
+    val autoPlan: AutoPlan? = null,          // weekly schedule that keeps repeating
+    val levelSince: String? = null,          // when the current level was set
+    val levelPromptSnoozedUntil: String? = null,
+    // Body weight & calories
+    val calorieAdjust: Int = 0,              // kcal added to the calculated target after weight check-ins
+    val lastCalorieCheck: String? = null,
 ) {
     val levelEnum get() = runCatching { Level.valueOf(level) }.getOrDefault(Level.BEGINNER)
     val goalEnum get() = runCatching { Goal.valueOf(goal) }.getOrDefault(Goal.MUSCLE)

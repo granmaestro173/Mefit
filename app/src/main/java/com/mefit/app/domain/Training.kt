@@ -190,6 +190,7 @@ object WorkoutGenerator {
         location: Location,
         settings: Settings,
         seed: Long,
+        phase: Phase = Phase.NONE,
     ): Workout {
         val rnd = Random(seed)
         val maxLevel = settings.levelEnum.rank
@@ -199,7 +200,7 @@ object WorkoutGenerator {
 
         fun add(ex: Exercise, main: Boolean) {
             used += ex.id
-            items += WorkoutItem(ex, Programming.prescribe(ex, settings.goalEnum, settings.levelEnum, main))
+            items += WorkoutItem(ex, Programming.prescribe(ex, settings.goalEnum, settings.levelEnum, main, phase))
         }
 
         // 1) Main lifts first, then reduce the matching muscle slots so the session doesn't grow.
@@ -246,18 +247,19 @@ object WorkoutGenerator {
         type: TrainingType,
         location: Location,
         settings: Settings,
+        phase: Phase = Phase.NONE,
     ): Workout = Workout(
         type, location,
         ids.mapNotNull { byId[it] }.map {
-            WorkoutItem(it, Programming.prescribe(it, settings.goalEnum, settings.levelEnum, it.id in MAIN_LIFT_IDS))
+            WorkoutItem(it, Programming.prescribe(it, settings.goalEnum, settings.levelEnum, it.id in MAIN_LIFT_IDS, phase))
         },
     )
 
     /** Muscles a session type targets, for suggesting exercises to add. */
     fun targetMuscles(type: TrainingType): Set<String> = type.slots.flatMap { it.muscles.orEmpty() }.toSet()
 
-    fun prescriptionFor(ex: Exercise, settings: Settings): Prescription =
-        Programming.prescribe(ex, settings.goalEnum, settings.levelEnum, ex.id in MAIN_LIFT_IDS)
+    fun prescriptionFor(ex: Exercise, settings: Settings, phase: Phase = Phase.NONE): Prescription =
+        Programming.prescribe(ex, settings.goalEnum, settings.levelEnum, ex.id in MAIN_LIFT_IDS, phase)
 }
 
 /** Turns an exercise into a human name for the gym station / machine it needs. */

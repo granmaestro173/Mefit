@@ -68,6 +68,12 @@ import com.mefit.app.ui.components.SectionTitle
 import com.mefit.app.ui.components.icon
 import com.mefit.app.ui.components.uiColor
 import com.mefit.app.ui.theme.Lime
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.Color
+import com.mefit.app.domain.Cycle
+import com.mefit.app.domain.Volume
+import com.mefit.app.ui.theme.Coral
+import com.mefit.app.ui.theme.Sky
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -79,6 +85,7 @@ import java.util.Locale
 @Composable
 fun CalendarScreen(vm: AppViewModel, openEquipment: (Location) -> Unit, openDay: (LocalDate) -> Unit) {
     val settings by vm.settings.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.extendAutoPlan() }
     val plans by vm.plans.collectAsStateWithLifecycle()
     var monthStr by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
     val month = YearMonth.parse(monthStr)
@@ -121,8 +128,26 @@ fun CalendarScreen(vm: AppViewModel, openEquipment: (Location) -> Unit, openDay:
             }
         }
 
+        settings.autoPlan?.let { ap ->
+            Spacer(Modifier.height(12.dp))
+            Panel {
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Lime, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "Repeating \"${WEEK_TEMPLATES.getOrNull(ap.template)?.name ?: "schedule"}\" every week",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { vm.stopAutoPlan() }) { Text("Stop") }
+                }
+            }
+        }
+
         Spacer(Modifier.height(16.dp))
         MonthGrid(month, plans, onDayClick = { editing = it.toString() })
+
+        WeeklyVolume(vm, plans, settings)
 
         SectionTitle("Session types")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -176,13 +201,92 @@ fun CalendarScreen(vm: AppViewModel, openEquipment: (Location) -> Unit, openDay:
             TemplatePicker(
                 month = month,
                 homeOnly = settings.homeOnly,
-                onApply = { index, weeks ->
+                onApply = { index, weeks, repeat ->
                     val now = LocalDate.now()
                     val start = if (YearMonth.from(now) == month) now else month.atDay(1)
-                    vm.applyTemplate(index, start, weeks)
+                    vm.applyTemplate(index, start, weeks, repeat)
                     showTemplates = false
                 },
             )
+        }
+    }
+}
+
+@Composable
+private fun WeeklyVolume(vm: AppViewModel, plans: Map<String, DayPlan>, settings: com.mefit.app.data.Settings) {
+    val exercises by vm.exercises.collectAsStateWithLifecycle()
+    val today = LocalDate.now()
+    var weekOffset by rememberSaveable { mutableStateOf(0) }
+    val day = today.plusWeeks(weekOffset.toLong())
+    val volume = remember(plans, settings, exercises, weekOffset) {
+        if (exercises.isEmpty()) emptyList() else Volume.perMuscle(vm.weekWorkouts(day))
+    }
+    val phase = vm.phaseFor(day)
+    val monday = Cycle.mondayOf(day)
+    val growthGoal = settings.goalEnum != com.mefit.app.data.Goal.ENDURANCE
+
+    SectionTitle("Weekly sets per muscle") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { weekOffset-- }) { Icon(Icons.Rounded.ChevronLeft, contentDescription = "Previous week") }
+            Text(
+                if (weekOffset == 0) "This week" else monday.format(DateTimeFormatter.ofPattern("d MMM")),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            IconButton(onClick = { weekOffset++ }) { Icon(Icons.Rounded.ChevronRight, contentDescription = "Next week") }
+        }
+    }
+    Panel {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (phase.enabled) {
+                Text(phase.label, style = MaterialTheme.typography.titleMedium, color = if (phase.deload) Sky else Lime)
+            }
+            if (volume.all { it.second == 0.0 }) {
+                Text(
+                    "No training planned this week yet.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                val max = (volume.maxOf { it.second }).coerceAtLeast(Volume.HIGH.toDouble())
+                volume.forEach { (name, sets) ->
+                    val low = growthGoal && !phase.deload && sets < Volume.LOW
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(92.dp))
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(10.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Color.Black.copy(alpha = 0.3f)),
+                        ) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth((sets / max).toFloat().coerceIn(0f, 1f))
+                                    .height(10.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(if (low) Coral else Lime),
+                            )
+                        }
+                        Text(
+                            if (sets % 1.0 == 0.0) "${sets.toInt()}" else "%.1f".format(sets),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (low) Coral else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.width(40.dp).padding(start = 8.dp),
+                        )
+                    }
+                }
+                val lows = volume.filter { growthGoal && !phase.deload && it.second < Volume.LOW }.map { it.first }
+                Text(
+                    when {
+                        phase.deload -> "Deload week: lower volume is intended. You'll come back stronger next week."
+                        lows.isEmpty() -> "Every muscle gets ${Volume.LOW}+ hard sets: a good amount for muscle growth."
+                        else -> "Low (under ${Volume.LOW} sets): ${lows.joinToString(", ")}. Add an exercise for them on one " +
+                            "of your days (Today → Edit → Add exercise) or choose a split that trains them twice a week."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -391,7 +495,8 @@ private fun DayEditor(
 }
 
 @Composable
-private fun TemplatePicker(month: YearMonth, homeOnly: Boolean, onApply: (Int, Int) -> Unit) {
+private fun TemplatePicker(month: YearMonth, homeOnly: Boolean, onApply: (Int, Int, Boolean) -> Unit) {
+    var repeat by remember { mutableStateOf(true) }
     var selected by remember {
         mutableIntStateOf(if (homeOnly) WEEK_TEMPLATES.indexOfFirst { it.name == "Home only" }.coerceAtLeast(0) else 0)
     }
@@ -456,8 +561,19 @@ private fun TemplatePicker(month: YearMonth, homeOnly: Boolean, onApply: (Int, I
                 ChoiceChip("$w wk", weeks == w, { weeks = w })
             }
         }
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Keep repeating every week", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Your plan never runs out: MeFit keeps it filled 6 weeks ahead.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(checked = repeat, onCheckedChange = { repeat = it })
+        }
         Spacer(Modifier.height(16.dp))
-        Button(onClick = { onApply(selected, weeks) }, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = { onApply(selected, weeks, repeat) }, modifier = Modifier.fillMaxWidth()) {
             Text("Apply ${WEEK_TEMPLATES[selected].name}")
         }
         Spacer(Modifier.height(16.dp))

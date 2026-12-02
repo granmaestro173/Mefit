@@ -23,7 +23,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -87,6 +89,22 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, openEquipment: () -> Un
             Effect("Changes reps, sets, rest, how heavy to go and when MeFit tells you to add weight. Main lifts (squat, press, row…) open every session either way.")
             Goal.entries.forEach { g ->
                 RadioLine(g.label, g.blurb, s.goalEnum == g) { vm.updateSettings { it.copy(goal = g.name) } }
+            }
+
+            SectionTitle("Volume cycles")
+            Effect("6-week cycles: weeks 1–2 base sets, weeks 3–4 +1 set, week 5 +2 sets, week 6 a lighter deload week. Exercises rotate each new cycle; main lifts stay.")
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Build volume, then deload", style = MaterialTheme.typography.bodyLarge)
+                    val phase = vm.phaseFor(java.time.LocalDate.now())
+                    if (phase.enabled) {
+                        Text(phase.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                Switch(checked = s.volumeCycles, onCheckedChange = { on -> vm.updateSettings { it.copy(volumeCycles = on) } })
+            }
+            if (s.volumeCycles) {
+                TextButton(onClick = { vm.restartCycle() }) { Text("Restart cycle from this week") }
             }
 
             SectionTitle("My equipment")

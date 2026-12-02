@@ -156,7 +156,7 @@ fun ExerciseDetailScreen(vm: AppViewModel, id: String, onBack: () -> Unit) {
                 }
             }
 
-            val rx = WorkoutGenerator.prescriptionFor(ex, settings)
+            val rx = WorkoutGenerator.prescriptionFor(ex, settings, vm.phaseFor(java.time.LocalDate.now()))
             SectionTitle("Suggested for your goal · ${settings.goalEnum.label}")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Metric("Sets", rx.setsText, Modifier.weight(1f))

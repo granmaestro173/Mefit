@@ -80,6 +80,7 @@ import com.mefit.app.domain.WorkoutItem
 import com.mefit.app.ui.components.ExercisePickerSheet
 import com.mefit.app.ui.components.ExerciseThumb
 import com.mefit.app.domain.RecipeMatcher
+import com.mefit.app.domain.Phase
 import com.mefit.app.domain.Progression
 import com.mefit.app.data.SetLog
 import com.mefit.app.ui.components.LogSheet
@@ -124,6 +125,29 @@ fun TodayScreen(
         item { Header(settings.name, date, openSettings) }
         item { WeekStrip(date, plans, onDateChange) }
         item { MonthStats(plans, date) }
+        val levelUp = if (date == LocalDate.now()) vm.levelUpSuggestion() else null
+        if (levelUp != null) {
+            item {
+                Panel {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("You're getting stronger 💪", style = MaterialTheme.typography.titleMedium, color = Lime)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "${levelUp.sessions} logged sessions in 6 weeks, and you've improved on " +
+                                "${levelUp.improvedLifts.take(3).joinToString(", ")}" +
+                                (if (levelUp.improvedLifts.size > 3) " and more" else "") +
+                                ". Move up to ${levelUp.next.label}? That adds a set to every exercise and allows harder variations.",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(onClick = { vm.acceptLevelUp(levelUp.next) }) { Text("Move up to ${levelUp.next.label}") }
+                            TextButton(onClick = { vm.snoozeLevelUp() }) { Text("Not now") }
+                        }
+                    }
+                }
+            }
+        }
         if (!settings.equipmentReviewed) {
             item {
                 Panel(onClick = { openEquipment(Location.GYM) }) {
@@ -176,6 +200,7 @@ fun TodayScreen(
                 onEquipment = { openEquipment(vm.locationOf(plan)) },
                 location = vm.locationOf(plan),
                 homeOnly = settings.homeOnly,
+                phase = vm.phaseFor(date),
             )
         }
         if (plan.note.isNotBlank()) {
@@ -543,6 +568,7 @@ private fun HeroCard(
     onEquipment: () -> Unit,
     location: Location,
     homeOnly: Boolean,
+    phase: Phase,
 ) {
     val isGym = location == Location.GYM
     Box(
@@ -563,6 +589,18 @@ private fun HeroCard(
                     Text(type.label, style = MaterialTheme.typography.headlineSmall)
                     Text(type.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+            }
+            if (phase.enabled && type != TrainingType.REST) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    phase.label + if (phase.deload) ": half the sets, lighter weights" else "",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (phase.deload) Sky else Lime,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.Black.copy(alpha = 0.25f))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                )
             }
             if (type != TrainingType.REST) {
                 Spacer(Modifier.height(16.dp))

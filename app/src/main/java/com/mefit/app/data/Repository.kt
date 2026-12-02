@@ -79,7 +79,18 @@ class LocalStore(context: Context) {
         prefs.edit().putString(KEY_LOGS, json.encodeToString(logs)).apply()
     }
 
+    /** Body weight log: date (ISO) → kg. */
+    fun loadWeights(): Map<String, Double> =
+        prefs.getString(KEY_WEIGHTS, null)
+            ?.let { runCatching { json.decodeFromString<Map<String, Double>>(it) }.getOrNull() }
+            ?: emptyMap()
+
+    fun saveWeights(weights: Map<String, Double>) {
+        prefs.edit().putString(KEY_WEIGHTS, json.encodeToString(weights)).apply()
+    }
+
     companion object {
+        private const val KEY_WEIGHTS = "weights"
         private const val KEY_LOGS = "logs"
         private const val KEY_PLANS = "plans"
         private const val KEY_SETTINGS = "settings"

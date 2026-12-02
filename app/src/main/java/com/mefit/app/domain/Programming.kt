@@ -77,6 +77,7 @@ data class Prescription(
     val isMain: Boolean = false,
     /** Display override for holds and cardio, e.g. "30–45 s hold". */
     val repsText: String? = null,
+    val deload: Boolean = false,
 ) {
     val reps: String get() = repsText ?: if (repLow == repHigh) "$repLow" else "$repLow–$repHigh"
     val setsText: String get() = "$sets"
@@ -90,7 +91,21 @@ object Programming {
         Level.EXPERT -> base + 1
     }
 
-    fun prescribe(ex: Exercise, goal: Goal, level: Level, isMain: Boolean): Prescription {
+    fun prescribe(ex: Exercise, goal: Goal, level: Level, isMain: Boolean, phase: Phase = Phase.NONE): Prescription {
+        val base = basePrescription(ex, goal, level, isMain)
+        if (!phase.enabled || base.repsText != null) return base
+        return when {
+            phase.deload -> base.copy(
+                sets = ((base.sets + 1) / 2).coerceAtLeast(1),
+                effort = "Deload · about 10% lighter, stop with 3–4 reps left",
+                deload = true,
+            )
+            phase.extraSets > 0 -> base.copy(sets = (base.sets + phase.extraSets).coerceAtMost(Cycle.MAX_SETS))
+            else -> base
+        }
+    }
+
+    private fun basePrescription(ex: Exercise, goal: Goal, level: Level, isMain: Boolean): Prescription {
         when (ex.category) {
             "stretching" -> return Prescription(2, 1, 1, "15 s", "Easy · gentle stretch, no pain", repsText = "30–45 s hold")
             "cardio" -> return Prescription(1, 1, 1, "—", "Moderate · you can still talk in short sentences", repsText = "10–15 min")
@@ -140,6 +155,12 @@ object Progression {
             )
         }
         val weight = last.maxOf { it.weight }
+        if (rx.deload) {
+            val inc = increment(ex)
+            if (weight <= 0.0) return Advice("Deload week: do about half your usual reps and keep it easy.", 0.0)
+            val light = if (inc > 0) Math.round(weight * 0.9 / inc) * inc else weight * 0.9
+            return Advice("Deload week: use about ${fmt(light)} kg (≈90% of last time) and stop well before failure.", light)
+        }
         val allTop = last.all { it.reps >= rx.repHigh }
         val missed = last.any { it.reps < rx.repLow }
         val inc = increment(ex)
