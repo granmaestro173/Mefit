@@ -41,11 +41,12 @@ enum class Goal(val label: String, val blurb: String) {
 }
 
 /** How hard each set is pushed, i.e. how many reps you leave "in the tank". HARD is the default programming. */
+/** How hard each set is pushed. HARD is the default programming. */
 enum class Intensity(val label: String, val blurb: String) {
-    LIGHT("Light", "Stop with 3–4 reps left, one set fewer. For returning after a break, busy weeks or learning form."),
-    MODERATE("Moderate", "Stop with 2–3 reps left. Steady progress with less fatigue."),
-    HARD("Hard", "Stop with 1–2 reps left. The default, and the best balance for most people."),
-    MAX("Max", "Stop with 0–1 reps left; last set to failure on machines and isolation moves. More fatigue: best for experienced lifters."),
+    LIGHT("Light", "Stop with 2–3 reps left. Still challenging; for busy weeks, coming back from a break or learning form."),
+    MODERATE("Moderate", "Stop with 1–2 reps left on every set. Solid, steady progress."),
+    HARD("Hard", "1 rep left, and the last set of each exercise to failure (machines, cables, isolation, bodyweight). One extra set on accessories."),
+    MAX("Max", "Every set to failure where it's safe, drop sets on isolation and machine moves, +1 set on everything, short rests and HIIT cardio. Heavy barbell lifts stop 0–1 rep short unless you have safety bars or a spotter."),
 }
 
 enum class Level(val label: String, val rank: Int) {

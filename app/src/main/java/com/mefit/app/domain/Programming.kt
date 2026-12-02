@@ -113,45 +113,58 @@ object Programming {
         }
     }
 
-    private val FREE_WEIGHT = setOf("barbell", "dumbbell", "kettlebells", "e-z curl bar", "body only")
+    private val BARBELLS = setOf("barbell", "e-z curl bar")
 
-    /** Adjusts effort (reps in reserve), sets and rest for the chosen intensity. HARD leaves [p] unchanged. */
+    /** Adjusts effort (reps in reserve), sets and rest for the chosen intensity. */
     private fun applyIntensity(p: Prescription, ex: Exercise, goal: Goal, intensity: Intensity): Prescription {
-        if (intensity == Intensity.HARD) return p
         return when (ex.category) {
             "stretching" -> if (intensity == Intensity.MAX) p.copy(effort = "Deeper · ease further into the stretch, never painful") else p
             "cardio" -> when (intensity) {
-                Intensity.LIGHT -> p.copy(effort = "Easy · you can talk in full sentences", repsText = "10–20 min")
-                Intensity.MODERATE -> p
-                else -> p.copy(effort = "Intervals · 30 s hard, 90 s easy", repsText = "8–10 rounds")
+                Intensity.LIGHT -> p.copy(effort = "Moderate · you can only talk in short sentences", repsText = "15–20 min")
+                Intensity.MODERATE -> p.copy(effort = "Hard · you can only say a few words", repsText = "15–20 min")
+                Intensity.HARD -> p.copy(effort = "Intervals · 30 s hard, 60 s easy", repsText = "10 rounds")
+                Intensity.MAX -> p.copy(effort = "HIIT · 20 s all-out, 40 s easy", repsText = "12–15 rounds")
             }
             "plyometrics" -> when (intensity) {
-                Intensity.LIGHT -> p.copy(sets = (p.sets - 1).coerceAtLeast(1), effort = "Controlled · soft landings, about half effort")
-                Intensity.MODERATE -> p.copy(effort = "Controlled power · stop well before you slow down")
-                else -> p.copy(rest = "2 min", effort = "Max effort · every rep as high or far as possible, full rest")
+                Intensity.LIGHT, Intensity.MODERATE -> p.copy(effort = "Explosive · every rep fast, stop before you slow down")
+                Intensity.HARD -> p.copy(sets = p.sets + 1, effort = "Explosive · max height or distance every rep")
+                Intensity.MAX -> p.copy(sets = p.sets + 1, rest = "2 min", effort = "All-out · maximum height or distance every rep, full rest")
             }
             else -> {
                 val strengthMain = goal == Goal.STRENGTH && p.isMain
-                val endurance = goal == Goal.ENDURANCE
+                // Failure is only safe where a missed rep can't trap you under a bar.
+                val heavyFreeWeight = ex.equipment in BARBELLS ||
+                    (p.isMain && ex.equipment in setOf("dumbbell", "kettlebells"))
+                val isolationOrMachine = ex.mechanic == "isolation" || ex.equipment == "machine" || ex.equipment == "cable"
                 when (intensity) {
                     Intensity.LIGHT -> p.copy(
-                        sets = (p.sets - 1).coerceAtLeast(1),
-                        effort = "Light · stop with ${if (endurance) "4–5" else "3–4"} reps left" +
-                            if (strengthMain) " (≈70–75% of max)" else "",
+                        effort = "Light · stop with 2–3 reps left" + if (strengthMain) " (≈75–80% of max)" else "",
                     )
                     Intensity.MODERATE -> p.copy(
-                        effort = "Moderate · stop with ${if (endurance) "3–4" else "2–3"} reps left" +
-                            if (strengthMain) " (≈75–80% of max)" else "",
+                        effort = "Moderate · stop with 1–2 reps left" + if (strengthMain) " (≈80–85% of max)" else "",
                     )
-                    else -> when {
-                        strengthMain -> p.copy(
-                            rest = "3 min",
-                            effort = "Max · stop with 1 rep left (≈85–90%+ of max). Use safety bars or a spotter",
-                        )
-                        p.isMain || ex.equipment in FREE_WEIGHT ->
-                            p.copy(effort = "Max · stop with 1 rep left; never grind a free-weight rep with bad form")
-                        else -> p.copy(effort = "Max · last set to failure, other sets 1 rep left")
-                    }
+                    Intensity.HARD -> p.copy(
+                        sets = if (p.isMain) p.sets else p.sets + 1,
+                        effort = when {
+                            strengthMain -> "Hard · stop with 1 rep left (≈85–90% of max)"
+                            heavyFreeWeight -> "Hard · stop with 1 rep left on every set"
+                            else -> "Hard · 1 rep left, last set to failure"
+                        },
+                    )
+                    Intensity.MAX -> p.copy(
+                        sets = (p.sets + 1).coerceAtMost(Cycle.MAX_SETS),
+                        rest = when {
+                            strengthMain -> "3–4 min"
+                            p.isMain -> p.rest
+                            else -> "45–60 s"
+                        },
+                        effort = when {
+                            strengthMain -> "Max · stop with 0–1 reps left (≈90%+ of max); last set to failure only with safety bars or a spotter"
+                            heavyFreeWeight -> "Max · stop with 0–1 reps left; last set to failure only with safety bars or a spotter"
+                            isolationOrMachine -> "Max · every set to failure, then a drop set on the last one (−25% weight, to failure again)"
+                            else -> "Max · every set to failure with good form"
+                        },
+                    )
                 }
             }
         }

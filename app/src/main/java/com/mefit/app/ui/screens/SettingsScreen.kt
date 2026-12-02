@@ -93,7 +93,7 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, openEquipment: () -> Un
             }
 
             SectionTitle("Intensity")
-            Effect("How hard every set is pushed, on all exercises: reps left in the tank, how heavy main lifts are, cardio and jump effort. Light also removes one set per exercise.")
+            Effect("How hard every set is pushed, on all exercises: reps left in the tank, failure and drop sets, how heavy main lifts are, extra sets, rest, cardio and jump effort.")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Intensity.entries.forEach { i ->
                     ChoiceChip(i.label, s.intensityEnum == i, { vm.updateSettings { it.copy(intensity = i.name) } })
