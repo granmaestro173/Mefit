@@ -191,6 +191,14 @@ data class Settings(
     val autoPlan: AutoPlan? = null,          // weekly schedule that keeps repeating
     val levelSince: String? = null,          // when the current level was set
     val levelPromptSnoozedUntil: String? = null,
+    // Notifications
+    val notificationsEnabled: Boolean = false,
+    val reminderHour: Int = 17,
+    val reminderMinute: Int = 0,
+    val notifyWorkout: Boolean = true,       // reminder on training days
+    val notifyWindow: Boolean = true,        // "still waiting" nudge later the same day
+    val notifyInactive: Boolean = true,      // warnings after days without training
+    val notifyWeighIn: Boolean = false,      // Monday & Thursday morning weigh-in
     // Body weight & calories
     val calorieAdjust: Int = 0,              // kcal added to the calculated target after weight check-ins
     val lastCalorieCheck: String? = null,

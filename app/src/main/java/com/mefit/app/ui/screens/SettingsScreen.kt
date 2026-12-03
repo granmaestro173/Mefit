@@ -1,5 +1,14 @@
 package com.mefit.app.ui.screens
 
+import android.Manifest
+import android.app.TimePickerDialog
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import com.mefit.app.domain.Notice
+import com.mefit.app.notify.Notifier
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -122,6 +131,8 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, openEquipment: () -> Un
                 TextButton(onClick = { vm.restartCycle() }) { Text("Restart cycle from this week") }
             }
 
+            NotificationSettings(vm, s)
+
             SectionTitle("My equipment")
             Effect("Decides which exercises can appear in your plan, daily workouts and swaps.")
             Panel(onClick = openEquipment) {
@@ -187,6 +198,86 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, openEquipment: () -> Un
             }
             Spacer(Modifier.height(24.dp))
         }
+    }
+}
+
+@Composable
+private fun NotificationSettings(vm: AppViewModel, s: com.mefit.app.data.Settings) {
+    val context = LocalContext.current
+    fun enable() {
+        vm.updateSettings { it.copy(notificationsEnabled = true) }
+        Notifier.createChannel(context)
+        Notifier.schedule(context)
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) enable()
+        else Toast.makeText(context, "Notifications are blocked. Allow them in Android settings → Apps → MeFit.", Toast.LENGTH_LONG).show()
+    }
+
+    SectionTitle("Notifications")
+    Effect("Reminders on training days, a nudge if your session is still waiting later that day, and warnings when time off starts to put your gains at risk.")
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("Allow notifications", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Switch(
+            checked = s.notificationsEnabled && Notifier.hasPermission(context),
+            onCheckedChange = { on ->
+                if (!on) {
+                    vm.updateSettings { it.copy(notificationsEnabled = false) }
+                    Notifier.cancel(context)
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !Notifier.hasPermission(context)) {
+                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else enable()
+            },
+        )
+    }
+    if (!s.notificationsEnabled) return
+
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Reminder time", style = MaterialTheme.typography.bodyLarge)
+            Text("On training days. Your usual workout time works well.", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        TextButton(onClick = {
+            TimePickerDialog(context, { _, h, m ->
+                vm.updateSettings { it.copy(reminderHour = h, reminderMinute = m) }
+            }, s.reminderHour, s.reminderMinute, true).show()
+        }) { Text("%02d:%02d".format(s.reminderHour, s.reminderMinute), style = MaterialTheme.typography.titleMedium) }
+    }
+    NotifyToggle("Training-day reminder", "\"Today: Push at the gym\" at your reminder time.", s.notifyWorkout) { on ->
+        vm.updateSettings { it.copy(notifyWorkout = on) }
+    }
+    NotifyToggle(
+        "Window closing",
+        "If the session still isn't done 3 hours later (by 21:00 at the latest), a nudge with a 20-minute short version.",
+        s.notifyWindow,
+    ) { on -> vm.updateSettings { it.copy(notifyWindow = on) } }
+    NotifyToggle(
+        "Losing-gains warnings",
+        "After 4 days with missed sessions, then at 1, 2, 3 and 5 weeks off. Research shows little loss in the first 2–3 weeks; strength can start dropping after about 3–5.",
+        s.notifyInactive,
+    ) { on -> vm.updateSettings { it.copy(notifyInactive = on) } }
+    NotifyToggle("Weigh-in reminder", "Monday and Thursday mornings, if you haven't logged your weight.", s.notifyWeighIn) { on ->
+        vm.updateSettings { it.copy(notifyWeighIn = on) }
+    }
+    TextButton(onClick = {
+        Notifier.createChannel(context)
+        Notifier.show(
+            context,
+            Notice("test_${System.currentTimeMillis()}", "MeFit notifications are on 💪", "This is how your reminders will look."),
+        )
+    }) { Text("Send a test notification") }
+    Effect("Quiet hours 22:00–07:00. Android checks about once an hour, so reminders can arrive up to an hour after the set time.")
+}
+
+@Composable
+private fun NotifyToggle(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
     }
 }
 
